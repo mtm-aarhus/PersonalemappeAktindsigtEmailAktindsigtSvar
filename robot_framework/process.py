@@ -135,7 +135,6 @@ def process(orchestrator_connection: OrchestratorConnection, queue_element: Queu
         udleveringsmappeid = None
     IndsenderMail = specific_content.get("to")
     SagsbehandlerMail = specific_content.get("from")
-    UdviklerMail = orchestrator_connection.get_constant('balas')
     body = specific_content.get('body')
     subject = specific_content.get('subject')
     go_api_url = orchestrator_connection.get_constant("GOApiURL").value
@@ -154,7 +153,6 @@ def process(orchestrator_connection: OrchestratorConnection, queue_element: Queu
     msg['Subject'] = subject
     msg.set_content("Please enable HTML to view this message.")
     msg.add_alternative(text_to_html(body), subtype='html')
-    msg['Bcc'] = UdviklerMail
 
     # Send the email using SMTP
     try:
