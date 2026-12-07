@@ -94,7 +94,7 @@ def update_case_field(api_url: str, session: requests.Session, digest: str, form
     r.raise_for_status()
     return r.json()
 
-def update_case_owner(api_url: str, username: str, password: str, case_id: str, email_anmoder: str, ):
+def update_case_owner(api_url: str, username: str, password: str, case_id: str, emails: str, ):
     """Opdaterer sagens CaseOwner-felt korrekt med to forskellige digests."""
     session = create_ntlm_session(username, password)
 
@@ -107,19 +107,28 @@ def update_case_owner(api_url: str, username: str, password: str, case_id: str, 
     listnumber, item_id = get_list_and_id(api_url, case_id, session)
     # verify_case_item(api_url, session, listnumber, item_id)
 
-    # Find bruger
-    caseowner_entity = search_sharepoint_user(api_url, session, root_digest, email_anmoder)
-    if not caseowner_entity:
+    # Find alle brugere
+    entities = []
+    not_found = []
+    for email in emails:
+        entity = search_sharepoint_user(api_url, session, root_digest, email)
+        if entity:
+            entities.append(entity)
+        else:
+            not_found.append(email)
+
+    if not_found:
+        print(f"Kunne ikke finde bruger(e): {', '.join(not_found)}")
         return False
 
     form_values = [
-    {
-        "FieldName": "SupplerendeSagsbehandlere",
-        "FieldValue": json.dumps([caseowner_entity]),
-        "HasException": False,
-        "ErrorMessage": None
-    }
-]
+        {
+            "FieldName": "SupplerendeSagsbehandlere",
+            "FieldValue": json.dumps(entities),
+            "HasException": False,
+            "ErrorMessage": None
+        }
+    ]
 
     # Opdater felt
     result = update_case_field(api_url, session, akt_digest, form_values, listnumber, item_id)

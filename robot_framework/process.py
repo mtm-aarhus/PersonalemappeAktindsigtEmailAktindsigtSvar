@@ -135,6 +135,7 @@ def process(orchestrator_connection: OrchestratorConnection, queue_element: Queu
         udleveringsmappeid = None
     IndsenderMail = specific_content.get("to")
     SagsbehandlerMail = specific_content.get("from")
+    HrMail = orchestrator_connection.get_constant('PersonaleIndsigtMail').value
     body = specific_content.get('body')
     subject = specific_content.get('subject')
     go_api_url = orchestrator_connection.get_constant("GOApiURL").value
@@ -164,7 +165,9 @@ def process(orchestrator_connection: OrchestratorConnection, queue_element: Queu
     if udleveringsmappeid:
         try:
             session = create_ntlm_session(go_username, go_password)
-            update_case_owner(go_api_url, go_username, go_password, udleveringsmappeid, IndsenderMail)
+            result = update_case_owner(go_api_url, go_username, go_password, udleveringsmappeid, [IndsenderMail, HrMail])
+            if result is False:
+                raise ValueError(f"Kunne ikke finde en eller flere brugere i GO: {IndsenderMail}, {HrMail}")
 
             # Hent metadata for at få relativ URL
             SagsMetaData = get_case_metadata(go_api_url, udleveringsmappeid, session)
